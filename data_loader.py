@@ -26,6 +26,9 @@ def load_and_process_data():
     
     # Get or create collection
     collection_exists = False
+    collection = None
+    
+    # Try to get the existing collection
     try:
         collection = client.get_collection("philosophy")
         print(f"Loaded existing ChromaDB collection from {config.CHROMA_DB_PATH}")
@@ -36,34 +39,50 @@ def load_and_process_data():
             if existing_count > 0:
                 print(f"Collection already contains {existing_count} records. Skipping data loading.")
                 collection_exists = True
+            else:
+                print(f"Collection exists but is empty. Will load data.")
         except Exception as e:
             error_msg = str(e).lower()
-            if "too small" in error_msg or "parquet" in error_msg:
-                print(f"Warning: Collection appears corrupted ({str(e)}). Recreating...")
+            # Check for corruption errors
+            if "too small" in error_msg or "parquet" in error_msg or "corrupt" in error_msg:
+                print(f"Warning: Collection appears corrupted ({str(e)}). Will recreate...")
                 try:
                     client.delete_collection("philosophy")
                 except Exception:
                     pass
-                collection = client.create_collection("philosophy")
-                print(f"Created new ChromaDB collection at {config.CHROMA_DB_PATH}")
+                collection = None  # Reset to None so it gets created below
             else:
+                # To see what's wrong
+                print(f"Error checking collection data: {str(e)}")
                 raise
     except Exception as e:
+        # Collection doesn't exist or couldn't be retrieved
         error_msg = str(e).lower()
-        if "too small" in error_msg or ("parquet" in error_msg and "corrupt" in error_msg):
+        # Check if it's a "collection not found" type error
+        if "not found" in error_msg or "does not exist" in error_msg:
+            print(f"Collection 'philosophy' does not exist. Will create new collection.")
+            collection = None 
+        # Check for corruption errors
+        elif "too small" in error_msg or "parquet" in error_msg or "corrupt" in error_msg:
             print(f"Warning: ChromaDB database appears corrupted. Attempting to reset...")
             try:
                 client.delete_collection("philosophy")
             except Exception:
                 pass
+            collection = None 
+        else:
+            print(f"Unexpected error getting collection: {str(e)}")
+            raise
+    
+    # Create collection only if it doesn't exist
+    if collection is None:
         collection = client.create_collection("philosophy")
         print(f"Created new ChromaDB collection at {config.CHROMA_DB_PATH}")
     
     # Always load the model (needed for queries)
     print(f"Loading model {config.MODEL_NAME} on {config.DEVICE}...")
-    model = SentenceTransformer(config.MODEL_NAME, device=config.DEVICE)
+    model = SentenceTransformer(config.MODEL_NAME)
     
-    # If collection already exists, return early
     if collection_exists:
         return collection, model
     

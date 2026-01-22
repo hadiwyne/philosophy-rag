@@ -18,7 +18,7 @@ class RAGChatbot:
         self.collection = collection
         if model is None:
             print(f"Loading model {config.MODEL_NAME} on {config.DEVICE}...")
-            self.model = SentenceTransformer(config.MODEL_NAME, device=config.DEVICE)
+            self.model = SentenceTransformer(config.MODEL_NAME)
         else:
             self.model = model
     
