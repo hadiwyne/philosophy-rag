@@ -22,11 +22,11 @@ CHROMA_DB_PATH = os.getenv("CHROMA_DB_PATH", "./chroma_db")
 CSV_FILE_PATH = str(Path(CSV_FILE_PATH).resolve())
 CHROMA_DB_PATH = str(Path(CHROMA_DB_PATH).resolve())
 
-# Model Configuration (CPU-optimized)
+# Model Configuration
 MODEL_NAME = "all-MiniLM-L6-v2"
-DEVICE = "cpu"  # Explicitly use CPU
-ENCODING_BATCH_SIZE = 16  # Reduced from 32 for CPU optimization
-CHROMA_BATCH_SIZE = 5000  # Keep larger batch for ChromaDB operations
+DEVICE = "cpu" 
+ENCODING_BATCH_SIZE = 16
+CHROMA_BATCH_SIZE = 5000
 
 # LLM Configuration
 LLM_MODEL = "mistralai/mistral-7b-instruct"
